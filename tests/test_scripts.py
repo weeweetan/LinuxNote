@@ -141,6 +141,12 @@ class ScriptTests(unittest.TestCase):
                 self.assertIn('parser fixture failure', result.stderr)
                 self.assertIn('Failed to parse listening sockets.', result.stderr)
 
+    def test_socket_parser_rejects_malformed_socket_record(self):
+        self.fake('ss', "print('LISTEN 0 128 malformed 0.0.0.0:80')\n")
+        result = self.run_script('check-listening-ports.sh', expected=1)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('Failed to parse listening sockets.', result.stderr)
+
     def test_missing_socket_parser_is_failure(self):
         self.fake('ss', "print('LISTEN 0 128 0.0.0.0:80 0.0.0.0:*')\n")
         self.env['PATH'] = str(self.bin)
