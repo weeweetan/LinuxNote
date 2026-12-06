@@ -10,6 +10,18 @@ spec.loader.exec_module(checks)
 
 
 class MarkdownTests(unittest.TestCase):
+    def test_cron_examples_have_five_schedule_fields(self):
+        self.assertEqual(checks.check_cron_examples([ROOT / 'docs/services/cron.md']), [])
+
+    def test_cron_checker_rejects_missing_schedule_field(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            page = root / 'cron.md'
+            page.write_text('# Cron\n\n```cron\n3,15 * * * /job.sh\n```\n')
+            errors = checks.check_cron_examples([page], root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn('five schedule fields', errors[0])
+
     def test_local_links_encoded_paths_anchors_and_code_examples(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
