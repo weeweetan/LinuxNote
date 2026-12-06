@@ -21,7 +21,7 @@ PATH=/usr/local/bin:/usr/bin:/bin
 # 每分钟；将路径替换为实际脚本与日志路径
 * * * * * /absolute/path/job.sh >> /absolute/path/job.log 2>&1
 # 每小时第 3 和第 15 分钟
-3,15 * * * /absolute/path/job.sh
+3,15 * * * * /absolute/path/job.sh
 # 每天 8–11 点的第 3 和第 15 分钟
 3,15 8-11 * * * /absolute/path/job.sh
 ```

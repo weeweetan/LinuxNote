@@ -74,6 +74,32 @@ def check_markdown(paths, root):
     return errors
 
 
+def check_cron_examples(paths, root=ROOT):
+    """Check cron fenced blocks for five schedule fields plus a command."""
+    errors = []
+    for path in paths:
+        fence = None
+        label = path.relative_to(root) if path.is_relative_to(root) else path.name
+        for line_number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+            match = re.match(r'^\s{0,3}(`{3,}|~{3,})(.*)$', line)
+            if match:
+                marker, rest = match.groups()
+                if fence is None:
+                    language = rest.strip().split(maxsplit=1)[0].lower() if rest.strip() else ''
+                    fence = (marker[0], len(marker), language)
+                elif marker[0] == fence[0] and len(marker) >= fence[1] and not rest.strip():
+                    fence = None
+                continue
+            if fence is None or fence[2] != 'cron':
+                continue
+            entry = line.strip()
+            if not entry or entry.startswith('#') or re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*\s*=.*', entry):
+                continue
+            if len(entry.split()) < 6:
+                errors.append(f'{label}: line {line_number}: cron entry needs five schedule fields and a command')
+    return errors
+
+
 def check_filenames():
     paths = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode('utf-8').split('\0')
     errors = []
@@ -105,6 +131,7 @@ def main():
     paths = [ROOT / 'README.md', ROOT / 'CONTRIBUTING.md', ROOT / 'bash-shell/README.md']
     paths.extend(sorted((ROOT / 'docs').rglob('*.md')))
     errors = check_markdown(paths, ROOT)
+    errors.extend(check_cron_examples(paths))
     if errors:
         parser.exit(1, '\n'.join(errors) + '\n')
     print(f'Checked {len(paths)} Markdown documents and their internal links.', flush=True)
