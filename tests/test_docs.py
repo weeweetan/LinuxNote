@@ -22,6 +22,22 @@ class MarkdownTests(unittest.TestCase):
             self.assertEqual(len(errors), 1, errors)
             self.assertIn('five schedule fields', errors[0])
 
+    def test_cron_checker_accepts_nickname_schedules(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            page = root / 'cron.md'
+            page.write_text('# Cron\n\n```cron\n@reboot /job.sh\n@daily /job.sh >> /job.log 2>&1\n```\n')
+            self.assertEqual(checks.check_cron_examples([page], root), [])
+
+    def test_cron_checker_rejects_unknown_or_bare_nickname(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            page = root / 'cron.md'
+            page.write_text('# Cron\n\n```cron\n@everyhour /job.sh\n@reboot\n```\n')
+            errors = checks.check_cron_examples([page], root)
+            self.assertEqual(len(errors), 2, errors)
+            self.assertTrue(all('@schedule' in error for error in errors), errors)
+
     def test_local_links_encoded_paths_anchors_and_code_examples(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()

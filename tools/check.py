@@ -75,8 +75,18 @@ def check_markdown(paths, root):
 
 
 def check_cron_examples(paths, root=ROOT):
-    """Check cron fenced blocks for five schedule fields plus a command."""
+    """Check cron fenced blocks for a valid schedule plus a command.
+
+    A normal entry needs five schedule fields and a command. crontab(5) also
+    accepts the ``@reboot``/``@daily`` nickname schedules, which take a command
+    but no time fields; accept the documented nicknames so legitimate examples
+    are not rejected, while still flagging unknown ``@`` tokens.
+    """
     errors = []
+    nicknames = {
+        '@reboot', '@yearly', '@annually', '@monthly', '@weekly',
+        '@daily', '@midnight', '@hourly',
+    }
     for path in paths:
         fence = None
         label = path.relative_to(root) if path.is_relative_to(root) else path.name
@@ -95,7 +105,12 @@ def check_cron_examples(paths, root=ROOT):
             entry = line.strip()
             if not entry or entry.startswith('#') or re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*\s*=.*', entry):
                 continue
-            if len(entry.split()) < 6:
+            fields = entry.split()
+            if fields[0].startswith('@'):
+                if fields[0] not in nicknames or len(fields) < 2:
+                    errors.append(f'{label}: line {line_number}: cron nickname entry needs a known @schedule and a command')
+                continue
+            if len(fields) < 6:
                 errors.append(f'{label}: line {line_number}: cron entry needs five schedule fields and a command')
     return errors
 
